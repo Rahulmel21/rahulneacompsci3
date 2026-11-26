@@ -1,0 +1,1242 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Money Tracker</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 30px;
+  background: #0b0f19;
+  color: white;
+}
+
+.container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  color: #818cf8;
+}
+
+.subtitle {
+  text-align: center;
+  color: #94a3b8;
+}
+
+.panel, .metric {
+  background: #151d30;
+  border: 1px solid #23304d;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.top-bar {
+  margin: 20px 0;
+  padding: 15px;
+  background: #151d30;
+  border: 1px solid #23304d;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+button {
+  cursor: pointer;
+}
+
+.btn {
+  background: #6366f1;
+  color: white;
+  border: 0;
+  padding: 10px;
+  border-radius: 7px;
+  font-weight: bold;
+}
+
+.btn-small {
+  background: #1a243c;
+  color: white;
+  border: 1px solid #23304d;
+  padding: 8px;
+  border-radius: 7px;
+}
+
+.logout {
+  background: transparent;
+  color: #f43f5e;
+  border: 1px solid #f43f5e;
+  padding: 7px;
+  border-radius: 6px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.metric p {
+  color: #94a3b8;
+  margin: 0;
+}
+
+.metric h2 {
+  margin-bottom: 0;
+}
+
+.income {
+  color: #10b981;
+}
+
+.expense {
+  color: #f43f5e;
+}
+
+.balance {
+  color: #10b981;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.main-grid {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+label {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+input, select {
+  background: #0b0f19;
+  color: white;
+  border: 1px solid #23304d;
+  padding: 10px;
+  border-radius: 7px;
+}
+
+.progress {
+  background: #0b0f19;
+  height: 8px;
+  border-radius: 5px;
+  margin-top: 7px;
+}
+
+.progress div {
+  height: 100%;
+  background: #6366f1;
+  border-radius: 5px;
+}
+
+.history {
+  max-height: 450px;
+  overflow-y: auto;
+}
+
+.transaction {
+  background: #1a243c;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.income-border {
+  border-left: 4px solid #10b981;
+}
+
+.expense-border {
+  border-left: 4px solid #f43f5e;
+}
+
+.alert {
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 7px;
+  background: #3b2b0b;
+  color: #fde68a;
+}
+
+canvas {
+  max-height: 250px;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-box {
+  width: 400px;
+  max-width: 90%;
+  background: #151d30;
+  padding: 25px;
+  border-radius: 12px;
+}
+
+.tabs {
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 10px;
+  background: #0b0f19;
+  color: white;
+  border: 1px solid #23304d;
+}
+
+.error {
+  color: #f43f5e;
+  margin-bottom: 10px;
+}
+
+@media(max-width: 800px) {
+  .metrics,
+  .grid,
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body {
+    padding: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Login -->
+<div class="modal" id="authModal">
+  <div class="modal-box">
+
+    <h2>Smart Money Tracker</h2>
+    <p class="subtitle">OCR A-Level Computer Science NEA</p>
+
+    <div class="tabs">
+      <button onclick="showLogin()">Sign In</button>
+      <button onclick="showRegister()">Register</button>
+    </div>
+
+    <p class="error" id="authError"></p>
+
+    <div class="form">
+
+      <label>Username</label>
+      <input id="username" type="text">
+
+      <div id="emailBox" style="display:none">
+        <label>Email</label>
+        <input id="email" type="email">
+      </div>
+
+      <label>Password</label>
+      <input id="password" type="password">
+
+      <button class="btn" id="authButton" onclick="login()">
+        Sign In
+      </button>
+
+    </div>
+  </div>
+</div>
+
+
+<div class="container">
+
+  <h1>Personal Budgeting & Expense Tracker</h1>
+  <p class="subtitle">OCR A-Level Computer Science NEA Project</p>
+
+  <!-- Top bar -->
+  <div class="top-bar">
+
+    <div>
+      Logged in as:
+      <b id="userDisplay">User</b>
+
+      <button class="logout" onclick="logout()">Sign Out</button>
+    </div>
+
+    <div>
+      <button class="btn-small" onclick="exportCSV()">📄 Export CSV</button>
+      <button class="btn-small" onclick="exportPDF()">📑 Export PDF</button>
+    </div>
+
+  </div>
+
+  <div id="alerts"></div>
+
+
+  <!-- Summary -->
+  <div class="metrics">
+
+    <div class="metric">
+      <p>Total Income</p>
+      <h2 class="income" id="income">£0.00</h2>
+    </div>
+
+    <div class="metric">
+      <p>Total Expenses</p>
+      <h2 class="expense" id="expenses">£0.00</h2>
+    </div>
+
+    <div class="metric">
+      <p>Net Balance</p>
+      <h2 class="balance" id="balance">£0.00</h2>
+    </div>
+
+  </div>
+
+
+  <!-- Budgets and savings -->
+  <div class="grid">
+
+    <div class="panel">
+
+      <h3>Category Budget Limits</h3>
+
+      <div id="budgets"></div>
+
+    </div>
+
+    <div class="panel">
+
+      <h3>
+        Savings Goal
+        <button class="btn-small" onclick="setGoal()">+ Set Goal</button>
+      </h3>
+
+      <div id="goal"></div>
+
+    </div>
+
+  </div>
+
+
+  <!-- Charts -->
+  <div class="grid">
+
+    <div class="panel">
+      <h3>Spending by Category</h3>
+      <canvas id="categoryChart"></canvas>
+    </div>
+
+    <div class="panel">
+      <h3>Monthly Income vs Expenses</h3>
+      <canvas id="monthlyChart"></canvas>
+    </div>
+
+  </div>
+
+
+  <!-- Add transaction + history -->
+  <div class="main-grid">
+
+    <div>
+
+      <div class="panel">
+
+        <h3>Add Transaction</h3>
+
+        <div class="form">
+
+          <label>Type</label>
+
+          <select id="type">
+            <option value="expense">Expense</option>
+            <option value="income">Income</option>
+          </select>
+
+          <label>Amount (£)</label>
+          <input id="amount" type="number" step="0.01">
+
+          <label>Description</label>
+          <input id="note" type="text"
+                 placeholder="e.g. Tesco, Cinema, Bus">
+
+          <label>Category</label>
+
+          <select id="category">
+            <option>Food & Snacks</option>
+            <option>Transport</option>
+            <option>Entertainment</option>
+            <option>Shopping & Clothes</option>
+            <option>Subscriptions</option>
+            <option>Allowance & Gifts</option>
+            <option>Part-time Job</option>
+            <option>Other</option>
+          </select>
+
+          <label>Payment Method</label>
+
+          <select id="method">
+            <option>Debit Card</option>
+            <option>Cash</option>
+            <option>Apple/Google Pay</option>
+            <option>Bank Transfer</option>
+          </select>
+
+          <label>Date</label>
+          <input id="date" type="date">
+
+          <button class="btn" onclick="addTransaction()">
+            Save Transaction
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <div class="panel" style="margin-top:20px">
+
+        <h3>Set Category Limit</h3>
+
+        <div class="form">
+
+          <label>Category</label>
+
+          <select id="budgetCategory">
+            <option>Food & Snacks</option>
+            <option>Entertainment</option>
+            <option>Shopping & Clothes</option>
+            <option>Transport</option>
+            <option>Subscriptions</option>
+          </select>
+
+          <label>Monthly Limit (£)</label>
+          <input id="budgetAmount" type="number">
+
+          <button class="btn" onclick="setBudget()">
+            Update Limit
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- History -->
+    <div class="panel">
+
+      <h3>Transaction History</h3>
+
+      <div class="form">
+
+        <input id="search"
+               placeholder="Search transactions...">
+
+        <select id="typeFilter">
+          <option value="all">All Types</option>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </select>
+
+        <input id="startDate" type="date">
+        <input id="endDate" type="date">
+
+        <button class="btn-small" onclick="clearFilters()">
+          Clear Filters
+        </button>
+
+      </div>
+
+      <br>
+
+      <div class="history" id="transactionList"></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<script>
+
+const API = "http://127.0.0.1:8000/api";
+
+let user = JSON.parse(localStorage.getItem("nea_user"));
+let transactions = [];
+let budgets = {};
+
+let savingsGoal = JSON.parse(
+  localStorage.getItem("nea_savings_goal")
+) || {
+  title: "New Phone / Laptop",
+  target: 200
+};
+
+let categoryChart;
+let monthlyChart;
+
+
+// Set today's date
+
+document.getElementById("date").value =
+  new Date().toISOString().split("T")[0];
+
+
+// Format money
+
+function money(amount) {
+  return "£" + Number(amount).toFixed(2);
+}
+
+
+// Login screen
+
+function showLogin() {
+  document.getElementById("emailBox").style.display = "none";
+  document.getElementById("authButton").textContent = "Sign In";
+  document.getElementById("authButton").onclick = login;
+}
+
+function showRegister() {
+  document.getElementById("emailBox").style.display = "block";
+  document.getElementById("authButton").textContent =
+    "Register Account";
+  document.getElementById("authButton").onclick = register;
+}
+
+
+// Login
+
+async function login() {
+
+  let username = document.getElementById("username").value;
+  let password = document.getElementById("password").value;
+
+  if (!username || !password) {
+    document.getElementById("authError").textContent =
+      "Please enter a username and password.";
+    return;
+  }
+
+  try {
+
+    let response = await fetch(API + "/login", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        username: username,
+        password: password
+      })
+    });
+
+    let data = await response.json();
+
+    if (response.ok) {
+      user = data;
+
+      localStorage.setItem(
+        "nea_user",
+        JSON.stringify(user)
+      );
+
+      document.getElementById("authModal").style.display =
+        "none";
+
+      loadData();
+
+    } else {
+      document.getElementById("authError").textContent =
+        data.detail || "Login failed.";
+    }
+
+  } catch {
+    document.getElementById("authError").textContent =
+      "Could not connect to server.";
+  }
+}
+
+
+// Register
+
+async function register() {
+
+  let username = document.getElementById("username").value;
+  let password = document.getElementById("password").value;
+  let email = document.getElementById("email").value;
+
+  try {
+
+    let response = await fetch(API + "/register", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        username: username,
+        password: password,
+        email: email
+      })
+    });
+
+    let data = await response.json();
+
+    if (response.ok) {
+
+      user = data;
+
+      localStorage.setItem(
+        "nea_user",
+        JSON.stringify(user)
+      );
+
+      document.getElementById("authModal").style.display =
+        "none";
+
+      loadData();
+
+    } else {
+
+      document.getElementById("authError").textContent =
+        data.detail || "Registration failed.";
+    }
+
+  } catch {
+
+    document.getElementById("authError").textContent =
+      "Could not connect to server.";
+  }
+}
+
+
+// Load data from SQL
+
+async function loadData() {
+
+  if (!user) return;
+
+  document.getElementById("userDisplay").textContent =
+    user.username;
+
+  try {
+
+    let transactionsResponse =
+      await fetch(API + "/transactions/" + user.user_id);
+
+    let budgetResponse =
+      await fetch(API + "/budgets/" + user.user_id);
+
+    transactions =
+      await transactionsResponse.json();
+
+    budgets =
+      await budgetResponse.json();
+
+    displayData();
+
+  } catch {
+
+    alert("Could not connect to the database.");
+  }
+}
+
+
+// Display everything
+
+function displayData() {
+  showSummary();
+  showBudgets();
+  showGoal();
+  showTransactions();
+  showCharts();
+}
+
+
+// Summary
+
+function showSummary() {
+
+  let income = 0;
+  let expenses = 0;
+
+  for (let transaction of transactions) {
+
+    if (transaction.type === "income") {
+      income += Number(transaction.amount);
+    } else {
+      expenses += Number(transaction.amount);
+    }
+  }
+
+  let balance = income - expenses;
+
+  document.getElementById("income").textContent =
+    money(income);
+
+  document.getElementById("expenses").textContent =
+    money(expenses);
+
+  document.getElementById("balance").textContent =
+    money(balance);
+}
+
+
+// Budgets
+
+function showBudgets() {
+
+  let output = "";
+
+  for (let category in budgets) {
+
+    let spent = 0;
+
+    for (let transaction of transactions) {
+
+      if (
+        transaction.category === category &&
+        transaction.type === "expense"
+      ) {
+        spent += Number(transaction.amount);
+      }
+    }
+
+    let percentage =
+      (spent / budgets[category]) * 100;
+
+    if (percentage > 100) percentage = 100;
+
+    output += `
+      <p>
+        <b>${category}</b>
+        ${money(spent)} / ${money(budgets[category])}
+
+        <div class="progress">
+          <div style="width:${percentage}%"></div>
+        </div>
+      </p>
+    `;
+  }
+
+  if (output === "") {
+    output = "<p>No budgets set.</p>";
+  }
+
+  document.getElementById("budgets").innerHTML = output;
+}
+
+
+// Savings goal
+
+function showGoal() {
+
+  let saved = 0;
+
+  for (let transaction of transactions) {
+
+    if (transaction.type === "income") {
+      saved += Number(transaction.amount);
+    } else {
+      saved -= Number(transaction.amount);
+    }
+  }
+
+  if (saved < 0) saved = 0;
+
+  let percentage =
+    (saved / savingsGoal.target) * 100;
+
+  if (percentage > 100) percentage = 100;
+
+  document.getElementById("goal").innerHTML = `
+    <p>
+      <b>${savingsGoal.title}</b>
+      <br>
+      ${money(saved)} / ${money(savingsGoal.target)}
+    </p>
+
+    <div class="progress">
+      <div style="width:${percentage}%"></div>
+    </div>
+  `;
+}
+
+
+function setGoal() {
+
+  let title = prompt(
+    "What is your savings goal?",
+    savingsGoal.title
+  );
+
+  let target = Number(
+    prompt(
+      "What is the target amount?",
+      savingsGoal.target
+    )
+  );
+
+  if (title && target > 0) {
+
+    savingsGoal = {
+      title: title,
+      target: target
+    };
+
+    localStorage.setItem(
+      "nea_savings_goal",
+      JSON.stringify(savingsGoal)
+    );
+
+    showGoal();
+  }
+}
+
+
+// Add transaction
+
+async function addTransaction() {
+
+  let amount =
+    Number(document.getElementById("amount").value);
+
+  if (amount <= 0) {
+    alert("Enter a valid amount.");
+    return;
+  }
+
+  let data = {
+
+    user_id: user.user_id,
+
+    type:
+      document.getElementById("type").value,
+
+    amount: amount,
+
+    category:
+      document.getElementById("category").value,
+
+    payment_method:
+      document.getElementById("method").value,
+
+    date:
+      document.getElementById("date").value,
+
+    note:
+      document.getElementById("note").value
+  };
+
+  let response = await fetch(
+    API + "/transactions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(data)
+    }
+  );
+
+  if (response.ok) {
+
+    document.getElementById("amount").value = "";
+    document.getElementById("note").value = "";
+
+    loadData();
+
+  } else {
+    alert("Could not save transaction.");
+  }
+}
+
+
+// Show transaction history
+
+function showTransactions() {
+
+  let search =
+    document.getElementById("search").value.toLowerCase();
+
+  let type =
+    document.getElementById("typeFilter").value;
+
+  let output = "";
+
+  for (let transaction of transactions) {
+
+    let matchesSearch =
+      transaction.category.toLowerCase().includes(search) ||
+      (transaction.note || "").toLowerCase().includes(search);
+
+    let matchesType =
+      type === "all" ||
+      transaction.type === type;
+
+    if (!matchesSearch || !matchesType) {
+      continue;
+    }
+
+    let colour =
+      transaction.type === "income"
+      ? "income-border"
+      : "expense-border";
+
+    let sign =
+      transaction.type === "income"
+      ? "+"
+      : "-";
+
+    output += `
+      <div class="transaction ${colour}">
+
+        <div>
+          <b>${transaction.category}</b>
+          <br>
+          <small>
+            ${transaction.date}
+            • ${transaction.payment_method}
+          </small>
+        </div>
+
+        <div>
+          <b>${sign}${money(transaction.amount)}</b>
+          <br>
+
+          <button onclick="deleteTransaction(${transaction.id})">
+            ❌
+          </button>
+        </div>
+
+      </div>
+    `;
+  }
+
+  if (output === "") {
+    output = "<p>No transactions found.</p>";
+  }
+
+  document.getElementById("transactionList").innerHTML =
+    output;
+}
+
+
+// Delete transaction
+
+async function deleteTransaction(id) {
+
+  if (!confirm("Delete this transaction?")) {
+    return;
+  }
+
+  let response = await fetch(
+    API + "/transactions/" + id,
+    {
+      method: "DELETE"
+    }
+  );
+
+  if (response.ok) {
+    loadData();
+  }
+}
+
+
+// Set budget
+
+async function setBudget() {
+
+  let category =
+    document.getElementById("budgetCategory").value;
+
+  let amount =
+    Number(document.getElementById("budgetAmount").value);
+
+  if (amount <= 0) {
+    alert("Enter a valid amount.");
+    return;
+  }
+
+  let response = await fetch(
+    API + "/budgets",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        user_id: user.user_id,
+        category: category,
+        monthly_limit: amount
+      })
+    }
+  );
+
+  if (response.ok) {
+    document.getElementById("budgetAmount").value = "";
+    loadData();
+  }
+}
+
+
+// Filters
+
+document.getElementById("search")
+  .addEventListener("input", showTransactions);
+
+document.getElementById("typeFilter")
+  .addEventListener("change", showTransactions);
+
+
+function clearFilters() {
+
+  document.getElementById("search").value = "";
+  document.getElementById("typeFilter").value = "all";
+
+  showTransactions();
+}
+
+
+// Charts
+
+function showCharts() {
+
+  let categories = {};
+  let months = {};
+
+  for (let transaction of transactions) {
+
+    if (transaction.type === "expense") {
+
+      if (!categories[transaction.category]) {
+        categories[transaction.category] = 0;
+      }
+
+      categories[transaction.category] +=
+        Number(transaction.amount);
+    }
+
+    let month = transaction.date.substring(0, 7);
+
+    if (!months[month]) {
+      months[month] = {
+        income: 0,
+        expense: 0
+      };
+    }
+
+    if (transaction.type === "income") {
+      months[month].income +=
+        Number(transaction.amount);
+    } else {
+      months[month].expense +=
+        Number(transaction.amount);
+    }
+  }
+
+
+  if (categoryChart) {
+    categoryChart.destroy();
+  }
+
+  categoryChart = new Chart(
+    document.getElementById("categoryChart"),
+    {
+      type: "doughnut",
+
+      data: {
+        labels: Object.keys(categories),
+
+        datasets: [{
+          data: Object.values(categories)
+        }]
+      }
+    }
+  );
+
+
+  if (monthlyChart) {
+    monthlyChart.destroy();
+  }
+
+  let monthNames =
+    Object.keys(months).sort();
+
+  monthlyChart = new Chart(
+    document.getElementById("monthlyChart"),
+    {
+      type: "bar",
+
+      data: {
+
+        labels: monthNames,
+
+        datasets: [
+
+          {
+            label: "Income",
+
+            data: monthNames.map(
+              month => months[month].income
+            )
+          },
+
+          {
+            label: "Expenses",
+
+            data: monthNames.map(
+              month => months[month].expense
+            )
+          }
+
+        ]
+      }
+    }
+  );
+}
+
+
+// Export CSV
+
+function exportCSV() {
+
+  let csv =
+    "Date,Type,Category,Payment Method,Amount,Note\n";
+
+  for (let transaction of transactions) {
+
+    csv +=
+      transaction.date + "," +
+      transaction.type + "," +
+      transaction.category + "," +
+      transaction.payment_method + "," +
+      transaction.amount + "," +
+      (transaction.note || "") +
+      "\n";
+  }
+
+  let file = new Blob(
+    [csv],
+    {type: "text/csv"}
+  );
+
+  let link = document.createElement("a");
+
+  link.href = URL.createObjectURL(file);
+
+  link.download = "transactions.csv";
+
+  link.click();
+}
+
+
+// Export PDF
+
+function exportPDF() {
+
+  const {jsPDF} = window.jspdf;
+
+  let pdf = new jsPDF();
+
+  pdf.text(
+    "Financial Report - " + user.username,
+    20,
+    20
+  );
+
+  let rows = [];
+
+  for (let transaction of transactions) {
+
+    rows.push([
+      transaction.date,
+      transaction.type,
+      transaction.category,
+      transaction.payment_method,
+      money(transaction.amount)
+    ]);
+  }
+
+  pdf.autoTable({
+    startY: 30,
+
+    head: [[
+      "Date",
+      "Type",
+      "Category",
+      "Method",
+      "Amount"
+    ]],
+
+    body: rows
+  });
+
+  pdf.save("financial-report.pdf");
+}
+
+
+// Logout
+
+function logout() {
+
+  localStorage.removeItem("nea_user");
+
+  user = null;
+
+  document.getElementById("authModal").style.display =
+    "flex";
+}
+
+
+// Start application
+
+if (user) {
+
+  document.getElementById("authModal").style.display =
+    "none";
+
+  loadData();
+
+} else {
+
+  document.getElementById("authModal").style.display =
+    "flex";
+}
+
+</script>
+
+</body>
+</html>
+```
